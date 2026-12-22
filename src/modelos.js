@@ -56,7 +56,7 @@ export const MODELOS = [
   },
   {
     id: 'baby2',
-    nome: 'Baby 2 e Preliminar 2',
+    nome: 'Baby 2 e Baby 3',
     tema: 'ouro',
     notas: NOTAS_ESTRELAS,
     secoes: [
