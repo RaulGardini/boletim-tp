@@ -5,6 +5,22 @@
   --fundo: #f6efe0;
   --texto: #3a3226;
   --borda: #6b5d45;
+  --cabecalho: #f6ede2;
+  --linha: #d5c7a5;
+  --suave: #75684f;
+}
+
+/* Tema azul (Babyzinho e Baby 1) */
+[data-tema='azul'] {
+  --ouro: #0d4fb3;
+  --ouro-claro: #a9c8f0;
+  --creme: #f2fbff;
+  --fundo: #dcf3fb;
+  --texto: #1d2a3a;
+  --borda: #3d5a80;
+  --cabecalho: #e0f2fc;
+  --linha: #a9c8f0;
+  --suave: #4f6582;
 }
 
 * { box-sizing: border-box; }
@@ -47,7 +63,7 @@ input, textarea {
   font: inherit;
   font-size: 16px;
   padding: 11px 12px;
-  border: 1px solid #d5c7a5;
+  border: 1px solid var(--linha);
   border-radius: 6px;
   background: #fff;
   width: 100%;
@@ -55,7 +71,7 @@ input, textarea {
 input:focus, textarea:focus { outline: 2px solid var(--ouro); border-color: transparent; }
 textarea {
   resize: vertical;
-  background-image: repeating-linear-gradient(transparent 0 27px, #e8dcc0 27px 28px);
+  background-image: repeating-linear-gradient(transparent 0 27px, var(--ouro-claro) 27px 28px);
   line-height: 28px;
 }
 
@@ -80,7 +96,7 @@ textarea {
 .btn.perigo { border-color: #c0705f; color: #a4483a; }
 
 .ola { margin: 0 0 12px; }
-.dica { font-size: 13px; color: #8a7d66; margin-top: 12px; }
+.dica { font-size: 13px; color: var(--suave); margin-top: 12px; }
 .salvo { color: #4f8a4f; font-weight: 700; margin-left: 6px; }
 
 /* Lista de alunas */
@@ -94,36 +110,49 @@ textarea {
   color: inherit; text-decoration: none;
 }
 .lista .nome { font-weight: 700; }
-.lista .meta { font-size: 13px; color: #8a7d66; }
-.vazio { text-align: center; color: #8a7d66; padding: 30px 0; }
+.lista .meta { font-size: 13px; color: var(--suave); }
+.vazio { text-align: center; color: var(--suave); padding: 30px 0; }
 
 /* Tabela do boletim */
 .tabela { width: 100%; border-collapse: collapse; font-size: 14px; background: #fff; }
 .tabela th, .tabela td { border: 1px solid var(--borda); padding: 8px; vertical-align: middle; }
-.tabela th { font-size: 13px; }
+.tabela th { font-size: 13px; background: var(--cabecalho); }
 .tabela th:first-child { text-align: left; font-size: 15px; }
 .tabela .col { width: 74px; text-align: center; font-size: 11px; line-height: 1.15; }
 @media (max-width: 480px) {
   .tabela { font-size: 13px; }
-  .tabela .col { width: 56px; font-size: 10px; padding: 4px; }
+  .tabela .col { width: 50px; font-size: 9px; padding: 3px; }
+  .estrelas { font-size: 12px; }
+  .tabela td:first-child { overflow-wrap: anywhere; }
 }
 
 .marca-nota {
   width: 30px; height: 30px;
   border-radius: 50%;
-  border: 2px solid #cbb98d;
+  border: 2px solid var(--linha);
   background: #fff;
   cursor: pointer;
   padding: 0;
 }
 .marca-nota.on { background: var(--ouro); border-color: var(--ouro); box-shadow: inset 0 0 0 4px #fff; }
 
+/* Notas com emoji: apagadas até serem escolhidas */
+.marca-nota.emoji { width: 38px; height: 38px; font-size: 19px; line-height: 1; filter: grayscale(1); opacity: 0.4; }
+.marca-nota.emoji.on { filter: none; opacity: 1; background: #e6f0ff; box-shadow: 0 0 0 2px var(--ouro); }
+.emo { display: block; font-size: 16px; margin-bottom: 2px; }
+.estrelas { color: var(--ouro); font-size: 14px; white-space: nowrap; }
+
+/* Escolha da turma */
+.escolha { display: grid; gap: 12px; }
+.opcao { display: block; background: var(--ouro); color: #fff; }
+.opcao.antigo { background: #fff; color: var(--texto); font-size: 15px; padding: 11px; }
+
 /* Barra de ações fixa */
 .acoes {
   position: fixed; left: 0; right: 0; bottom: 0;
   display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
   padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-  background: rgba(255, 253, 247, 0.96);
+  background: var(--creme);
   border-top: 1px solid var(--ouro-claro);
 }
 .acoes .btn { flex: 1 1 auto; }
@@ -141,18 +170,22 @@ textarea {
 .final-topo .marca-nome { font-size: 36px; }
 .final-titulo { font-family: 'Cormorant Garamond', serif; font-size: 20px; margin-top: 6px; color: var(--ouro); }
 .final-dados { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; margin-bottom: 6px; }
-.final .tabela .col { width: 96px; font-size: 12px; }
+.final .tabela .col { width: 116px; font-size: 12px; }
 .final .x { font-size: 18px !important; font-weight: 700; color: var(--texto); }
 .final-obs {
   min-height: 112px; white-space: pre-wrap;
   line-height: 28px;
-  background-image: repeating-linear-gradient(transparent 0 27px, #cbb98d 27px 28px);
+  background-image: linear-gradient(to bottom, transparent 27px, var(--linha) 27px);
+  background-size: 100% 28px;
 }
 
 @media print {
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .final tr, .final h2 { break-inside: avoid; break-after: auto; }
+  .final h2 { break-after: avoid; }
   @page { margin: 10mm; }
   body { background: #fff; }
   #app > main { display: none; }
   #impressao { position: static; }
-  .final { width: 100%; border: none; padding: 0; }
+  .final { width: 100%; border: none; padding: 0; zoom: 0.8; }
 }

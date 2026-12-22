@@ -1,38 +1,19 @@
 import './style.css'
 import html2canvas from 'html2canvas'
+import { MODELOS } from './modelos.js'
 
-// ---------- Conteúdo do boletim ----------
-const SECOES = [
-  {
-    titulo: '1. Coordenação e Movimento',
-    criterios: [
-      ['assiduidade', 'Assiduidade (frequência)'],
-      ['disciplina', 'Disciplina (uniforme completo, postura em sala, respeito com a professora e os bailarinos)'],
-      ['participacao', 'Participação/Concentração (estar em sala atenta, saber e decorar os nomes dos passos)'],
-      ['dedicacao', 'Dedicação e esforço (fazer a aula com vontade)'],
-      ['musicalidade', 'Musicalidade (ritmo e contagem)'],
-      ['equilibrio', 'Equilíbrio/coordenação braços e pernas'],
-      ['flexibilidade', 'Flexibilidade'],
-    ],
-  },
-  {
-    titulo: '2. Exercícios de Barra e Centro',
-    criterios: [
-      ['plies', 'Exercícios de Pliés'],
-      ['tendus', 'Exercícios de Tendus/Jeté'],
-      ['rond', 'Exercícios Rond de jambe'],
-      ['adagio', 'Exercícios de Adágio'],
-    ],
-  },
-]
-const NOTAS = [
-  ['E', 'Excelente'],
-  ['B', 'Bom'],
-  ['D', 'Em desen­volvimento'],
-]
+let modelo = MODELOS[0] // boletim escolhido na primeira tela
 
-// ---------- Armazenamento (localStorage, por professora) ----------
-const chave = (nome) => 'tp:alunas:' + nome.trim().toLowerCase()
+const colunas = () =>
+  modelo.notas
+    .map(([, n, e]) => `<th class="col">${e ? `<span class="emo">${e}</span>` : ''}${n.startsWith('★') ? `<span class="estrelas">${n}</span>` : n}</th>`)
+    .join('')
+
+// ---------- Armazenamento (localStorage, por boletim e professora) ----------
+// O boletim anterior continua na chave original, para não perder o que já foi salvo.
+const chave = (nome) => (modelo.antigo ? 'tp:alunas:' : `tp:${modelo.id}:alunas:`) + nome.trim().toLowerCase()
+const temAntigo = () =>
+  Object.keys(localStorage).some((k) => k.startsWith('tp:alunas:') && localStorage.getItem(k) !== '[]')
 const getProfessora = () => localStorage.getItem('tp:professora') || ''
 const setProfessora = (n) => localStorage.setItem('tp:professora', n)
 const lerAlunas = () => JSON.parse(localStorage.getItem(chave(getProfessora())) || '[]')
@@ -45,10 +26,17 @@ const esc = (s = '') =>
 const app = document.getElementById('app')
 
 // ---------- Rotas simples por hash ----------
+// #/ escolha do boletim | #/<modelo> lista | #/<modelo>/<aluna> boletim
+const irPara = (h) => (location.hash === h ? rotear() : (location.hash = h))
 function rotear() {
-  const h = location.hash
+  const [, idModelo, idAluna] = location.hash.split('/')
+  const m = MODELOS.find((x) => x.id === idModelo)
+  document.documentElement.dataset.tema = m ? m.tema : 'ouro'
+  window.scrollTo(0, 0)
+  if (!m) return telaEscolha()
+  modelo = m
   if (!getProfessora()) return telaLogin()
-  if (h.startsWith('#/aluna/')) return telaBoletim(h.slice(8))
+  if (idAluna) return telaBoletim(idAluna)
   return telaLista()
 }
 window.addEventListener('hashchange', rotear)
@@ -62,19 +50,36 @@ const cabecalho = (extra = '') => `
     ${extra}
   </header>`
 
-// ---------- Tela 1: nome da professora ----------
-function telaLogin() {
+// ---------- Tela 1: escolha do boletim ----------
+function telaEscolha() {
+  const opcoes = MODELOS.filter((m) => !m.antigo || temAntigo())
   app.innerHTML = `
     <main class="centro">
       <div class="cartao login">
         ${cabecalho()}
         <h1>Boletim de Ballet</h1>
+        <p class="ola">Escolha a turma:</p>
+        <nav class="escolha">
+          ${opcoes.map((m) => `<a class="btn grande opcao ${m.antigo ? 'antigo' : ''}" data-tema="${m.tema}" href="#/${m.id}">${m.nome}</a>`).join('')}
+        </nav>
+      </div>
+    </main>`
+}
+
+// ---------- Tela 2: nome da professora ----------
+function telaLogin() {
+  app.innerHTML = `
+    <main class="centro">
+      <div class="cartao login">
+        ${cabecalho()}
+        <h1>${modelo.nome}</h1>
         <form id="f-login">
           <label for="prof">Nome da professora</label>
           <input id="prof" autocomplete="name" placeholder="Digite seu nome" required />
           <button class="btn primario" type="submit">Entrar</button>
         </form>
         <p class="dica">Suas alunas ficam salvas neste aparelho, pelo seu nome.</p>
+        <a class="btn link" href="#/">← Escolher outra turma</a>
       </div>
     </main>`
   document.getElementById('f-login').onsubmit = (e) => {
@@ -82,18 +87,18 @@ function telaLogin() {
     const n = document.getElementById('prof').value.trim()
     if (!n) return
     setProfessora(n)
-    location.hash = '#/alunas'
     rotear()
   }
 }
 
-// ---------- Tela 2: lista de alunas ----------
+// ---------- Tela 3: lista de alunas ----------
 function telaLista() {
   const alunas = lerAlunas().sort((a, b) => a.nome.localeCompare(b.nome))
   app.innerHTML = `
     <main class="pagina">
-      ${cabecalho(`<button class="btn link" id="sair">Trocar professora</button>`)}
-      <p class="ola">Olá, <strong>${esc(getProfessora())}</strong></p>
+      ${cabecalho(`<a class="btn link" href="#/">← Turmas</a>`)}
+      <h1>${modelo.nome}</h1>
+      <p class="ola">Olá, <strong>${esc(getProfessora())}</strong> · <button class="btn link" id="sair">Trocar professora</button></p>
       <button class="btn primario grande" id="nova">+ Nova aluna</button>
       <ul class="lista">
         ${
@@ -102,7 +107,7 @@ function telaLista() {
                 .map(
                   (a) => `
           <li>
-            <a href="#/aluna/${a.id}">
+            <a href="#/${modelo.id}/${a.id}">
               <span class="nome">${esc(a.nome || 'Sem nome')}</span>
               <span class="meta">${esc(a.turma || '')}</span>
             </a>
@@ -118,21 +123,20 @@ function telaLista() {
     const a = { id: novoId(), nome: '', turma: '', notas: {}, obs: '' }
     lista.push(a)
     salvarAlunas(lista)
-    location.hash = '#/aluna/' + a.id
+    location.hash = `#/${modelo.id}/${a.id}`
   }
   document.getElementById('sair').onclick = () => {
     localStorage.removeItem('tp:professora')
-    location.hash = ''
     rotear()
   }
 }
 
-// ---------- Tela 3: boletim da aluna ----------
+// ---------- Tela 4: boletim da aluna ----------
 function telaBoletim(id) {
   const lista = lerAlunas()
   const aluna = lista.find((a) => a.id === id)
   if (!aluna) {
-    location.hash = '#/alunas'
+    irPara('#/' + modelo.id)
     return
   }
 
@@ -149,26 +153,27 @@ function telaBoletim(id) {
 
   app.innerHTML = `
     <main class="pagina">
-      ${cabecalho(`<a class="btn link" href="#/alunas">← Alunas</a>`)}
+      ${cabecalho(`<a class="btn link" href="#/${modelo.id}">← Alunas</a>`)}
+      <h1>${modelo.nome}</h1>
       <section class="cartao">
         <div class="campos">
           <label>Nome da aluna<input data-campo="nome" value="${esc(aluna.nome)}" placeholder="Nome completo" /></label>
-          <label>Turma<input data-campo="turma" value="${esc(aluna.turma)}" placeholder="Ex.: Baby class" /></label>        </div>
+          <label>Turma<input data-campo="turma" value="${esc(aluna.turma)}" placeholder="Ex.: Terça e quinta, 15h" /></label>        </div>
 
-        ${SECOES.map(
+        ${modelo.secoes.map(
           (s) => `
           <h2>${s.titulo}</h2>
           <table class="tabela">
-            <thead><tr><th>Critérios de Avaliação</th>${NOTAS.map(([, n]) => `<th class="col">${n}</th>`).join('')}</tr></thead>
+            <thead><tr><th>Critérios de Avaliação</th>${colunas()}</tr></thead>
             <tbody>
               ${s.criterios
                 .map(
                   ([k, txt]) => `
                 <tr>
                   <td>${txt}</td>
-                  ${NOTAS.map(
-                    ([v, n]) =>
-                      `<td class="col"><button class="marca-nota ${aluna.notas[k] === v ? 'on' : ''}" data-k="${k}" data-v="${v}" aria-label="${n}"></button></td>`
+                  ${modelo.notas.map(
+                    ([v, n, e]) =>
+                      `<td class="col"><button class="marca-nota ${e ? 'emoji' : ''} ${aluna.notas[k] === v ? 'on' : ''}" data-k="${k}" data-v="${v}" aria-label="${n.replace('\u00AD', '')}">${e || ''}</button></td>`
                   ).join('')}
                 </tr>`
                 )
@@ -210,7 +215,7 @@ function telaBoletim(id) {
   document.getElementById('excluir').onclick = () => {
     if (!confirm(`Excluir o boletim de ${aluna.nome || 'esta aluna'}?`)) return
     salvarAlunas(lerAlunas().filter((a) => a.id !== id))
-    location.hash = '#/alunas'
+    irPara('#/' + modelo.id)
   }
 
   document.getElementById('pdf').onclick = () => {
@@ -254,22 +259,22 @@ function montarBoletimFinal(a) {
       <div class="final-topo">
         <span class="marca-sub">Academia</span>
         <span class="marca-nome">Tereza Passos</span>
-        <span class="final-titulo">Boletim de Ballet</span>
+        <span class="final-titulo">Boletim – ${modelo.nome}</span>
       </div>
       <div class="final-dados">
         <div><b>Aluna:</b> ${esc(a.nome)}</div>
         <div><b>Turma:</b> ${esc(a.turma)}</div>
         <div><b>Professora:</b> ${esc(getProfessora())}</div>
       </div>
-      ${SECOES.map(
+      ${modelo.secoes.map(
         (s) => `
         <h2>${s.titulo}</h2>
         <table class="tabela">
-          <thead><tr><th>Critérios de Avaliação</th>${NOTAS.map(([, n]) => `<th class="col">${n}</th>`).join('')}</tr></thead>
+          <thead><tr><th>Critérios de Avaliação</th>${colunas().replaceAll('\u00AD', '')}</tr></thead>
           <tbody>${s.criterios
             .map(
               ([k, txt]) =>
-                `<tr><td>${txt}</td>${NOTAS.map(([v]) => `<td class="col x">${a.notas[k] === v ? '✕' : ''}</td>`).join('')}</tr>`
+                `<tr><td>${txt}</td>${modelo.notas.map(([v, , e]) => `<td class="col x">${a.notas[k] === v ? e || '✕' : ''}</td>`).join('')}</tr>`
             )
             .join('')}</tbody>
         </table>`
@@ -283,10 +288,9 @@ function montarBoletimFinal(a) {
 async function gerarImagem(a) {
   const el = montarBoletimFinal(a)
   document.getElementById('impressao').classList.add('render')
-  const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#fffdf7' })
+  const canvas = await html2canvas(el, { scale: 2, backgroundColor: null })
   document.getElementById('impressao').classList.remove('render')
   return new Promise((r) => canvas.toBlob(r, 'image/png'))
 }
 
-if (getProfessora() && !location.hash) location.hash = '#/alunas'
 rotear()
